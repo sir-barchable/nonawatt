@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { clearSensorCache, readSensors } from "./sensors.ts";
+import { clearSensorCache, demoTempC, readSensors } from "./sensors.ts";
 import { renderFrame } from "./tui.ts";
 
 afterEach(() => clearSensorCache());
@@ -72,5 +72,16 @@ describe("LIVE line sensors", () => {
     const f = renderFrame({ ...base, tempC: null, fanRpm: null });
     expect(f).not.toContain("°C");
     expect(f).not.toContain("rpm");
+  });
+});
+
+describe("demoTempC", () => {
+  test("stays in a plausible SoC band and is deterministic", () => {
+    expect(demoTempC(3.0)).toBe(demoTempC(3.0));
+    for (let t = 0; t < 120; t += 0.5) {
+      const w = demoTempC(t);
+      expect(w).toBeGreaterThan(40);
+      expect(w).toBeLessThan(55);
+    }
   });
 });

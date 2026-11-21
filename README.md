@@ -24,6 +24,7 @@ bun link && nonawatt        # same TUI via the package.json bin entry
 bun run index.ts --demo     # simulated data (for dev machines without a PMIC)
 bun run index.ts --once     # print one live reading and exit (exit 2 if no PMIC)
 bun run index.ts --once --demo --json  # {"watts":5.17,"rawWatts":null,"live":false}
+bun run index.ts --temp          # graph temperature instead of power
 ```
 
 Flags: `-i, --interval N` sample period in ms (default 1000),
@@ -33,9 +34,11 @@ more than fits, so wide terminals and later widening stay populated), `-h, --hel
 The history graph renders one braille cell per two samples (2×4
 sub-character resolution), heat-colored green → red along the y axis
 (green low watts at the bottom, red high watts at the top).
+With `--temp` the graph, headline, and axis switch to °C (data-range
+scaled, since a 45–55 °C band would read flat on a zero-based axis).
 
 The status line also shows SoC temperature (`cpu_thermal`) and fan speed
-(`pwmfan`) when the kernel exposes them, e.g. `· 46.9°C · fan 3120 rpm`.
+(`pwmfan`) when the kernel exposes them, e.g. `· 46.9°C · 3120 rpm`.
 Both are live sensor reads even in `--demo` mode (only the watts are
 simulated there), and each is omitted where unavailable.
 

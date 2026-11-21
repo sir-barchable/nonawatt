@@ -72,3 +72,16 @@ export function readSensors(sysRoot = "/sys"): BoardSensors {
 
   return { tempC, fanRpm };
 }
+
+/**
+ * Deterministic simulated SoC temperature (C) for dev machines without
+ * hwmon, mirroring demoWatts: a slow drift plus faster wiggles.
+ */
+export function demoTempC(tSec: number): number {
+  return (
+    47 +
+    2.5 * Math.sin(tSec / 9) +
+    1.2 * Math.sin(tSec / 3.1 + 1) +
+    0.4 * Math.sin(tSec / 0.7)
+  );
+}

@@ -322,3 +322,36 @@ describe("braille graph", () => {
     });
   }); // frame geometry
 }); // braille graph
+
+describe("temp metric", () => {
+  const base = {
+    rawWatts: 3.9,
+    live: true,
+    width: 80,
+    height: 24,
+    intervalMs: 1000,
+    tempC: 46.9,
+    fanRpm: 3000,
+    powerW: 4.26,
+  };
+
+  test("headlines °C with watts secondary and no duplicate temp", () => {
+    const f = renderFrame({ ...base, history: [44, 45, 46.9], metric: "temp" });
+    expect(f).toContain("46.9 °C");
+    expect(f).toContain("4.26 W");
+    expect(f).toContain("3000 rpm");
+    expect(f.split("46.9").length - 1).toBe(1);
+  });
+
+  test("temp axis pads around the data instead of zero-basing", () => {
+    const f = renderFrame({ ...base, history: [45, 50, 55], metric: "temp" });
+    expect(f).toContain(`${(55 + (55 - 45) * 0.25).toFixed(1)}°C`);
+    expect(f).toContain("50.0°C"); // true mid of the 42.5–57.5 axis
+  });
+
+  test("power mode is unchanged and zero-based", () => {
+    const f = renderFrame({ ...base, history: [45, 50, 55] });
+    expect(f).toContain(`${(55 * 1.15).toFixed(1)}W`);
+    expect(f).toContain("31.6W"); // zero-based mid
+  });
+});

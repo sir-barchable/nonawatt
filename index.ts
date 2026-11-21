@@ -7,7 +7,7 @@
 // /dev/vcio_gencmd).
 
 import { demoWatts, sampleLive, type PowerSample } from "./power.ts";
-import { readSensors } from "./sensors.ts";
+import { demoTempC, readSensors } from "./sensors.ts";
 import { paintFrame, renderFrame, type PaintState } from "./tui.ts";
 
 interface Flags {
@@ -15,6 +15,7 @@ interface Flags {
   window: number;
   demo: boolean;
   once: boolean;
+  temp: boolean;
   json: boolean;
   help: boolean;
 }
@@ -28,6 +29,7 @@ function parseArgs(argv: string[]): Flags {
     window: DEFAULT_KEEP,
     demo: false,
     once: false,
+    temp: false,
     json: false,
     help: false,
   };
@@ -36,6 +38,7 @@ function parseArgs(argv: string[]): Flags {
     if (a === undefined) continue;
     if (a === "--demo") f.demo = true;
     else if (a === "--once") f.once = true;
+    else if (a === "--temp") f.temp = true;
     else if (a === "--json") f.json = true;
     else if (a === "--help" || a === "-h") f.help = true;
     else if (a === "--interval" || a === "-i")
@@ -64,6 +67,7 @@ Usage: bun run index.ts [flags]
   --once            print one reading and exit (for scripts; needs live PMIC
                     unless --demo is given)
   --json            with --once, print JSON instead of text
+  --temp            graph temperature (°C) instead of power
   -i, --interval N  sample period in ms (default 1000, min 200)
   -w, --window N    samples of history to keep (default 3600)
   -h, --help        this text
@@ -98,6 +102,34 @@ function main(): void {
 
   // --- single-shot mode -------------------------------------------------
   if (flags.once) {
+    if (flags.temp) {
+      const sensors = readSensors();
+      const t = sensors.tempC ?? (flags.demo ? demoTempC(0) : null);
+      if (t === null) {
+        console.error("nonawatt: no live temperature data (no hwmon sensors)");
+        console.error(
+          "hint: run on a Pi 5, or retry with --demo for simulated data",
+        );
+        process.exit(2);
+      }
+      const p = takeSample(flags.demo, Date.now());
+      const watts = "error" in p ? null : p.watts;
+      const live = sensors.tempC !== null && !("error" in p) && p.live;
+      if (flags.json) {
+        console.log(
+          JSON.stringify({
+            celsius: Number(t.toFixed(1)),
+            watts: watts === null ? null : Number(watts.toFixed(3)),
+            live,
+          }),
+        );
+      } else {
+        const tag = live ? "LIVE" : "DEMO";
+        const w = watts === null ? "watts n/a" : `${watts.toFixed(2)} W`;
+        console.log(`${tag} ${t.toFixed(1)} °C (${w})`);
+      }
+      process.exit(0);
+    }
     const s = takeSample(flags.demo, Date.now());
     if ("error" in s) {
       console.error(`nonawatt: no live PMIC data (${s.error})`);
@@ -128,6 +160,7 @@ function main(): void {
 
   // --- interactive TUI ---------------------------------------------------
   const history: number[] = [];
+  const tempHistory: number[] = [];
   let rawWatts: number | null = null;
   let tempC: number | null = null;
   let fanRpm: number | null = null;
@@ -142,6 +175,13 @@ function main(): void {
     const sensors = readSensors();
     tempC = sensors.tempC;
     fanRpm = sensors.fanRpm;
+    const t =
+      sensors.tempC ??
+      (flags.demo ? demoTempC((Date.now() - t0) / 1000) : null);
+    if (t !== null) {
+      tempHistory.push(t);
+      while (tempHistory.length > flags.window) tempHistory.shift();
+    }
     const s = takeSample(flags.demo, t0);
     if ("error" in s) {
       // Graceful fallback: keep the app useful, but never present
@@ -162,14 +202,19 @@ function main(): void {
   let paint: PaintState | null = null;
   const draw = (): void => {
     if (!useTty) {
-      const cur = history[history.length - 1] ?? 0;
-      process.stdout.write(`${live ? "LIVE" : "DEMO"} ${cur.toFixed(2)} W\n`);
+      const series = flags.temp ? tempHistory : history;
+      const cur = series[series.length - 1] ?? 0;
+      process.stdout.write(
+        `${live ? "LIVE" : "DEMO"} ${cur.toFixed(flags.temp ? 1 : 2)} ${flags.temp ? "°C" : "W"}\n`,
+      );
       return;
     }
     const cols = process.stdout.columns || 80;
     const rows = process.stdout.rows || 24;
     const frame = renderFrame({
-      history,
+      history: flags.temp ? tempHistory : history,
+      metric: flags.temp ? "temp" : "power",
+      powerW: history.length > 0 ? history[history.length - 1]! : null,
       rawWatts,
       live,
       liveNote,

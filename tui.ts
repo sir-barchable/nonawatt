@@ -153,6 +153,10 @@ export interface FrameOpts {
   /** Board sensors; omitted from the line when null. */
   tempC?: number | null;
   fanRpm?: number | null;
+  /** Graph metric. "temp" plots °C with data-range scaling; default "power". */
+  metric?: "power" | "temp";
+  /** Current watts, shown as secondary info in temp mode. */
+  powerW?: number | null;
 }
 
 function stats(vals: number[]): { avg: number; min: number; max: number } {
@@ -172,13 +176,19 @@ export function renderFrame(o: FrameOpts): string {
   // samples). Scaling to a shorter slice clips older on-screen spikes flat.
   const windowed = o.history.slice(-chartW * 2);
   const cur = windowed.length > 0 ? windowed[windowed.length - 1]! : 0;
-  const { max } = windowed.length > 0 ? stats(windowed) : { max: 0 };
+  const { min, max } =
+    windowed.length > 0 ? stats(windowed) : { min: 0, max: 0 };
 
   const mode = o.live ? "LIVE" : "DEMO";
   const modeColor = colorFor(o.live ? "live" : "demo");
-  // Zero-based scale so power is honest; headroom so peaks don't clip.
-  const hi = Math.max(1, max * 1.15);
-  const lo = 0;
+  // Power is zero-based so it stays honest; a temperature band sits far above
+  // zero, so temp mode pads around the data range instead (else it reads flat).
+  const isTemp = o.metric === "temp";
+  const unit = isTemp ? "°C" : "W";
+  const decimals = isTemp ? 1 : 2;
+  const dataSpan = max - min || 1;
+  const lo = !isTemp || windowed.length === 0 ? 0 : min - dataSpan * 0.25;
+  const hi = Math.max(1, isTemp ? max + dataSpan * 0.25 : max * 1.15);
   const cells = brailleChart({
     // Two samples per braille cell (2 sub-columns per cell).
     values: windowed,
@@ -191,12 +201,15 @@ export function renderFrame(o: FrameOpts): string {
 
   const tempTxt = o.tempC != null ? ` \u00b7 ${o.tempC.toFixed(1)}\u00b0C` : "";
   const fanTxt = o.fanRpm != null ? ` \u00b7 ${Math.round(o.fanRpm)} rpm` : "";
+  const wattsTxt =
+    !isTemp || o.powerW == null ? "" : ` · ${o.powerW.toFixed(2)} W`;
+  const shownTemp = isTemp ? "" : tempTxt;
   const L: string[] = [];
   L.push(
     `${ANSI.bold}nonawatt${ANSI.reset} ${ANSI.dim}— RPi5 power draw${ANSI.reset}`,
   );
   L.push(
-    `${modeColor}${ANSI.bold}● ${mode}${ANSI.reset}  ${ANSI.bold}${ANSI.cyan}${cur.toFixed(2)} W${ANSI.reset}${ANSI.dim}${tempTxt}${fanTxt}${ANSI.reset}`,
+    `${modeColor}${ANSI.bold}● ${mode}${ANSI.reset}  ${ANSI.bold}${ANSI.cyan}${cur.toFixed(decimals)} ${unit}${ANSI.reset}${ANSI.dim}${shownTemp}${wattsTxt}${fanTxt}${ANSI.reset}`,
   );
   if (!o.live && o.liveNote) {
     L.push(`${ANSI.yellow}! ${o.liveNote}${ANSI.reset}`);
@@ -206,10 +219,11 @@ export function renderFrame(o: FrameOpts): string {
   // green (bottom, low watts) → red (top, high watts) along the y axis.
   for (let row = 0; row < chartH; row++) {
     let label: string;
-    if (row === 0) label = `${hi.toFixed(1)}W`.padStart(6) + " ";
+    if (row === 0) label = `${hi.toFixed(1)}${unit}`.padStart(6) + " ";
     else if (row === Math.floor(chartH / 2))
-      label = `${(hi / 2).toFixed(1)}W`.padStart(6) + " ";
-    else if (row === chartH - 1) label = `${lo.toFixed(0)}W`.padStart(6) + " ";
+      label = `${((lo + hi) / 2).toFixed(1)}${unit}`.padStart(6) + " ";
+    else if (row === chartH - 1)
+      label = `${lo.toFixed(0)}${unit}`.padStart(6) + " ";
     else label = " ".repeat(7);
 
     L.push(`${ANSI.dim}${label}│${ANSI.reset}${cells[row] ?? ""}${ANSI.reset}`);
