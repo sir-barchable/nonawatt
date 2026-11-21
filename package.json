@@ -1,0 +1,21 @@
+{
+  "name": "nonawatt",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "nonawatt": "./index.ts"
+  },
+  "scripts": {
+    "start": "bun run index.ts",
+    "test": "bun test",
+    "typecheck": "bun check",
+    "format": "bun fmt"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}
