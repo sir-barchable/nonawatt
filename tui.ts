@@ -205,7 +205,9 @@ export function renderFrame(o: FrameOpts): string {
   const H = Math.max(6, o.height);
   const labelW = 8; // " 12.3W |" prefix per chart row
   const chartW = Math.max(10, W - labelW - 1);
-  const chartH = Math.max(4, H - 3);
+  // Claim the note's row for the chart when there is no note to show.
+  const hasNote = !o.live && o.liveNote;
+  const chartH = Math.max(4, H - 3 + (hasNote ? 0 : 1));
 
   // The axis must scale to the same window the chart draws (chartW*2
   // samples). Scaling to a shorter slice clips older on-screen spikes flat.
@@ -214,7 +216,6 @@ export function renderFrame(o: FrameOpts): string {
   const { min, max } =
     windowed.length > 0 ? stats(windowed) : { min: 0, max: 0 };
 
-  const mode = o.live ? "LIVE" : "DEMO";
   const modeColor = colorFor(o.live ? "live" : "demo");
   // Power is zero-based so it stays honest; a temperature band sits far above
   // zero, so temp mode pads around the data range instead (else it reads flat).
@@ -232,10 +233,7 @@ export function renderFrame(o: FrameOpts): string {
   const shownTemp = isTemp ? "" : tempTxt;
   const L: string[] = [];
   L.push(
-    `${ANSI.bold}nonawatt${ANSI.reset} ${ANSI.dim}— RPi5 power draw${ANSI.reset}`,
-  );
-  L.push(
-    `${modeColor}${ANSI.bold}● ${mode}${ANSI.reset}  ${ANSI.bold}${ANSI.cyan}${cur.toFixed(decimals)} ${unit}${ANSI.reset}${ANSI.dim}${shownTemp}${wattsTxt}${fanTxt}${ANSI.reset}`,
+    `${ANSI.bold}nonawatt${ANSI.reset} ${modeColor}${ANSI.bold}●${ANSI.reset} ${ANSI.bold}${ANSI.cyan}${cur.toFixed(decimals)} ${unit}${ANSI.reset}${ANSI.dim}${shownTemp}${wattsTxt}${fanTxt}${ANSI.reset}`,
   );
   if (!o.live && o.liveNote) {
     L.push(`${ANSI.yellow}! ${o.liveNote}${ANSI.reset}`);

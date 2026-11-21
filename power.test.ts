@@ -90,7 +90,7 @@ describe("tui", () => {
     expect(sparkline([], 10)).toBe("");
   });
 
-  test("frame shows mode, current value and axis", () => {
+  test("headline carries the readings with no mode text", () => {
     const f = renderFrame({
       history: [5.0, 5.5, 6.0],
       rawWatts: 4.8,
@@ -99,8 +99,12 @@ describe("tui", () => {
       height: 24,
       intervalMs: 1000,
     });
-    expect(f).toContain("LIVE");
-    expect(f).toContain("6.00 W");
+    const head = f.split("\n")[0]!;
+    expect(head).toContain("nonawatt");
+    expect(head).toContain("●");
+    expect(head).toContain("6.00 W");
+    expect(f).not.toContain("LIVE");
+    expect(f).not.toContain("RPi5 power draw");
     expect(f).toContain("\u2514"); // x axis present (corner-alignment covered exactly below)
   });
 
@@ -270,6 +274,21 @@ describe("braille graph", () => {
   });
 
   describe("frame geometry", () => {
+    test("chart claims the note row when there is no note", () => {
+      const base = {
+        history: [1, 1, 5, 5, 9, 9],
+        rawWatts: 4.0,
+        width: 60,
+        height: 20,
+        intervalMs: 1000,
+      };
+      const rows = (f: string): number =>
+        f.split("\n").filter((l) => l.includes("\u2502")).length;
+      const withNote = renderFrame({ ...base, live: false, liveNote: "demo" });
+      const without = renderFrame({ ...base, live: true });
+      expect(rows(without)).toBe(rows(withNote) + 1);
+    });
+
     test("x and y axes meet at one corner", () => {
       const f = stripAnsi(
         renderFrame({

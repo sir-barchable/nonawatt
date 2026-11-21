@@ -52,7 +52,7 @@ describe("readSensors", () => {
   });
 });
 
-describe("LIVE line sensors", () => {
+describe("header sensors", () => {
   const base = {
     history: [4.0, 4.25, 4.5],
     rawWatts: 3.9,
