@@ -87,6 +87,41 @@ export function brailleChart(o: BrailleOpts): string[] {
   return rows;
 }
 
+export interface ChartOpts extends BrailleOpts {
+  /** Unit suffix for y-axis labels, e.g. "W" or "°C". Default "". */
+  unit?: string;
+}
+
+/**
+ * Braille chart with axes, sitting next to brailleChart: y-axis labels +
+ * │ gutter on the left, x-axis └─ baseline below. Returns one string per
+ * row (chart rows first, then the x-axis line).
+ */
+export function chartWithAxes(o: ChartOpts): string[] {
+  const unit = o.unit ?? "";
+  const H = o.heightCells;
+  const cells = brailleChart(o);
+  const rows: string[] = [];
+  // Chart rows, top to bottom: braille cells, heat-colored
+  // green (bottom, low watts) → red (top, high watts) along the y axis.
+  for (let row = 0; row < H; row++) {
+    let label: string;
+    if (row === 0) label = `${o.hi.toFixed(1)}${unit}`.padStart(6) + " ";
+    else if (row === Math.floor(H / 2))
+      label = `${((o.lo + o.hi) / 2).toFixed(1)}${unit}`.padStart(6) + " ";
+    else if (row === H - 1)
+      label = `${o.lo.toFixed(0)}${unit}`.padStart(6) + " ";
+    else label = " ".repeat(7);
+
+    rows.push(
+      `${ANSI.dim}${label}│${ANSI.reset}${cells[row] ?? ""}${ANSI.reset}`,
+    );
+  }
+  // 7-space prefix so └ sits exactly under the │ of the rows above.
+  rows.push(`       ${ANSI.dim}└${"─".repeat(o.widthCells)}${ANSI.reset}`);
+  return rows;
+}
+
 export interface PaintState {
   cols: number;
   rows: number;
@@ -189,15 +224,6 @@ export function renderFrame(o: FrameOpts): string {
   const dataSpan = max - min || 1;
   const lo = !isTemp || windowed.length === 0 ? 0 : min - dataSpan * 0.25;
   const hi = Math.max(1, isTemp ? max + dataSpan * 0.25 : max * 1.15);
-  const cells = brailleChart({
-    // Two samples per braille cell (2 sub-columns per cell).
-    values: windowed,
-    widthCells: chartW,
-    heightCells: chartH,
-    lo,
-    hi,
-    color: true,
-  });
 
   const tempTxt = o.tempC != null ? ` \u00b7 ${o.tempC.toFixed(1)}\u00b0C` : "";
   const fanTxt = o.fanRpm != null ? ` \u00b7 ${Math.round(o.fanRpm)} rpm` : "";
@@ -215,21 +241,17 @@ export function renderFrame(o: FrameOpts): string {
     L.push(`${ANSI.yellow}! ${o.liveNote}${ANSI.reset}`);
   }
 
-  // Chart rows, top to bottom: braille cells, heat-colored
-  // green (bottom, low watts) → red (top, high watts) along the y axis.
-  for (let row = 0; row < chartH; row++) {
-    let label: string;
-    if (row === 0) label = `${hi.toFixed(1)}${unit}`.padStart(6) + " ";
-    else if (row === Math.floor(chartH / 2))
-      label = `${((lo + hi) / 2).toFixed(1)}${unit}`.padStart(6) + " ";
-    else if (row === chartH - 1)
-      label = `${lo.toFixed(0)}${unit}`.padStart(6) + " ";
-    else label = " ".repeat(7);
-
-    L.push(`${ANSI.dim}${label}│${ANSI.reset}${cells[row] ?? ""}${ANSI.reset}`);
-  }
-
-  // 7-space prefix so └ sits exactly under the │ of the rows above.
-  L.push(`       ${ANSI.dim}└${"─".repeat(chartW)}${ANSI.reset}`);
+  // Chart body + axes (see chartWithAxes next to brailleChart).
+  L.push(
+    ...chartWithAxes({
+      values: windowed,
+      widthCells: chartW,
+      heightCells: chartH,
+      lo,
+      hi,
+      color: true,
+      unit,
+    }),
+  );
   return L.join("\n");
 }

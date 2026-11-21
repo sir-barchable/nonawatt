@@ -8,11 +8,17 @@ import {
 } from "./power.ts";
 import {
   brailleChart,
+  chartWithAxes,
   heatColor,
   paintFrame,
   renderFrame,
   sparkline,
 } from "./tui.ts";
+
+// Matching ESC is the point: strips ANSI SGR/erase sequences so tests assert
+// on visible width rather than escape bytes.
+// eslint-disable-next-line no-control-regex
+const stripAnsi = (x: string): string => x.replace(/\x1b\[[0-9;]*m/g, "");
 
 // Exact sample output quoted in https://github.com/jfikar/RPi5-power README.
 const FIXTURE = ` 3V7_WL_SW_A current(0)=0.00000000A
@@ -265,11 +271,7 @@ describe("braille graph", () => {
 
   describe("frame geometry", () => {
     test("x and y axes meet at one corner", () => {
-      // Matching ESC is the point: this strips ANSI SGR/erase sequences so the
-      // test asserts on visible width rather than escape bytes.
-      // eslint-disable-next-line no-control-regex
-      const strip = (s: string): string => s.replace(/\x1b\[[0-9;]*m/g, "");
-      const f = strip(
+      const f = stripAnsi(
         renderFrame({
           history: [1, 1, 5, 5, 9, 9],
           rawWatts: 4.0,
@@ -353,5 +355,28 @@ describe("temp metric", () => {
     const f = renderFrame({ ...base, history: [45, 50, 55] });
     expect(f).toContain(`${(55 * 1.15).toFixed(1)}W`);
     expect(f).toContain("31.6W"); // zero-based mid
+  });
+});
+
+describe("chartWithAxes", () => {
+  test("labels the y axis and aligns the x-axis corner", () => {
+    const rows = chartWithAxes({
+      values: [1, 1, 9, 9],
+      widthCells: 4,
+      heightCells: 4,
+      lo: 0,
+      hi: 10,
+      unit: "W",
+    });
+    expect(rows).toHaveLength(5);
+    const plain = rows.map(stripAnsi);
+    expect(plain[0]).toContain("10.0W");
+    expect(plain[2]).toContain("5.0W");
+    expect(plain[3]).toContain("0W");
+    const bars = plain.slice(0, 4).map((l) => l.indexOf("\u2502"));
+    expect(new Set(bars).size).toBe(1);
+    const corner = bars[0]!;
+    expect(plain[4]!.indexOf("\u2514")).toBe(corner);
+    expect(plain[4]).toContain("\u2514" + "\u2500".repeat(4));
   });
 });
