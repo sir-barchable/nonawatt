@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   CAL_OFFSET,
   CAL_SLOPE,
+  avgLast,
   calibrated,
   demoWatts,
   parsePmicOutput,
@@ -358,7 +359,7 @@ describe("temp metric", () => {
 
   test("headlines °C with watts secondary and no duplicate temp", () => {
     const f = renderFrame({ ...base, history: [44, 45, 46.9], metric: "temp" });
-    expect(f).toContain("46.9 °C");
+    expect(f).toContain("46.9°C");
     expect(f).toContain("4.26 W");
     expect(f).toContain("3000 rpm");
     expect(f.split("46.9").length - 1).toBe(1);
@@ -397,5 +398,40 @@ describe("chartWithAxes", () => {
     const corner = bars[0]!;
     expect(plain[4]!.indexOf("\u2514")).toBe(corner);
     expect(plain[4]).toContain("\u2514" + "\u2500".repeat(4));
+  });
+});
+
+describe("header metric highlight", () => {
+  const base = {
+    history: [4.0, 4.26],
+    rawWatts: 3.9,
+    live: true,
+    width: 80,
+    height: 22,
+    intervalMs: 1000,
+    tempC: 46.9,
+    fanRpm: 3000,
+    powerW: 4.26,
+  };
+  const head = (f: string): string => f.split("\n")[0]!;
+
+  test("slots stay put while the highlight follows the active metric", () => {
+    const power = head(renderFrame(base));
+    const temp = head(renderFrame({ ...base, metric: "temp" }));
+    for (const h of [power, temp]) {
+      expect(h.indexOf("4.26 W")).toBeLessThan(h.indexOf("46.9°C"));
+    }
+    expect(power).toContain("\x1b[1m\x1b[36m4.26 W");
+    expect(temp).toContain("\x1b[1m\x1b[36m46.9°C");
+    expect(temp).not.toContain("\x1b[1m\x1b[36m4.26 W");
+  });
+});
+
+describe("avgLast", () => {
+  test("averages the trailing window", () => {
+    expect(avgLast([1, 2, 3, 4], 2)).toBe(3.5);
+    expect(avgLast([1, 2, 3, 4], 10)).toBe(2.5);
+    expect(avgLast([5], 5)).toBe(5);
+    expect(avgLast([], 5)).toBeNull();
   });
 });

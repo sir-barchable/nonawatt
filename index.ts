@@ -6,7 +6,7 @@
 // data when the PMIC is unreachable (e.g. inside a container without
 // /dev/vcio_gencmd).
 
-import { demoWatts, sampleLive, type PowerSample } from "./power.ts";
+import { avgLast, demoWatts, sampleLive, type PowerSample } from "./power.ts";
 import { demoTempC, readSensors } from "./sensors.ts";
 import { paintFrame, renderFrame, type PaintState } from "./tui.ts";
 
@@ -16,6 +16,7 @@ interface Flags {
   demo: boolean;
   once: boolean;
   temp: boolean;
+  avgWindow: number;
   json: boolean;
   help: boolean;
 }
@@ -30,6 +31,7 @@ function parseArgs(argv: string[]): Flags {
     demo: false,
     once: false,
     temp: false,
+    avgWindow: 10,
     json: false,
     help: false,
   };
@@ -39,6 +41,13 @@ function parseArgs(argv: string[]): Flags {
     if (a === "--demo") f.demo = true;
     else if (a === "--once") f.once = true;
     else if (a === "--temp") f.temp = true;
+    else if (a === "--avg-window")
+      f.avgWindow = Math.max(1, Math.floor(Number(argv[++i] ?? "") || 10));
+    else if (a.startsWith("--avg-window="))
+      f.avgWindow = Math.max(
+        1,
+        Math.floor(Number(a.split("=")[1] ?? "") || 10),
+      );
     else if (a === "--json") f.json = true;
     else if (a === "--help" || a === "-h") f.help = true;
     else if (a === "--interval" || a === "-i")
@@ -49,7 +58,7 @@ function parseArgs(argv: string[]): Flags {
         Math.floor(Number(argv[++i] ?? "") || DEFAULT_KEEP),
       );
     else if (a.startsWith("--interval="))
-      f.intervalMs = Math.max(200, Number(a.split("=")[1] ?? "") || 1000);
+      f.intervalMs = Math.max(100, Number(a.split("=")[1] ?? "") || 1000);
     else if (a.startsWith("--window="))
       f.window = Math.max(
         10,
@@ -70,7 +79,9 @@ Usage: bun run index.ts [flags]
   --temp            graph temperature (°C) instead of power
   -i, --interval N  sample period in ms (default 1000, min 200)
   -w, --window N    samples of history to keep (default 3600)
+  --avg-window N    samples averaged into the headline value (default 10)
   -h, --help        this text
+  Tab               toggle power/temperature graph
 
 Live readings come from \`vcgencmd pmic_read_adc\` and need device access
 (/dev/vcio_gencmd, usually the video group on Pi OS). Inside containers that
@@ -162,9 +173,9 @@ function main(): void {
   const history: number[] = [];
   const tempHistory: number[] = [];
   let rawWatts: number | null = null;
-  let tempC: number | null = null;
   let fanRpm: number | null = null;
   let live = !flags.demo;
+  let showTemp = flags.temp;
   let liveNote: string | undefined;
   const t0 = Date.now();
   const useTty = process.stdout.isTTY === true;
@@ -173,7 +184,6 @@ function main(): void {
     // Board sensors are independent of the power source: real readings
     // even when power itself falls back to demo data.
     const sensors = readSensors();
-    tempC = sensors.tempC;
     fanRpm = sensors.fanRpm;
     const t =
       sensors.tempC ??
@@ -202,26 +212,26 @@ function main(): void {
   let paint: PaintState | null = null;
   const draw = (): void => {
     if (!useTty) {
-      const series = flags.temp ? tempHistory : history;
-      const cur = series[series.length - 1] ?? 0;
+      const series = showTemp ? tempHistory : history;
+      const cur = avgLast(series, flags.avgWindow) ?? 0;
       process.stdout.write(
-        `${live ? "LIVE" : "DEMO"} ${cur.toFixed(flags.temp ? 1 : 2)} ${flags.temp ? "°C" : "W"}\n`,
+        `${live ? "LIVE" : "DEMO"} ${cur.toFixed(showTemp ? 1 : 2)} ${showTemp ? "°C" : "W"}\n`,
       );
       return;
     }
     const cols = process.stdout.columns || 80;
     const rows = process.stdout.rows || 24;
     const frame = renderFrame({
-      history: flags.temp ? tempHistory : history,
-      metric: flags.temp ? "temp" : "power",
-      powerW: history.length > 0 ? history[history.length - 1]! : null,
+      history: showTemp ? tempHistory : history,
+      metric: showTemp ? "temp" : "power",
+      powerW: avgLast(history, flags.avgWindow),
       rawWatts,
       live,
       liveNote,
       width: cols,
       height: rows,
       intervalMs: flags.intervalMs,
-      tempC,
+      tempC: avgLast(tempHistory, flags.avgWindow),
       fanRpm,
     });
     // Repaint in place without a full-screen clear (no flash); a clear
@@ -290,6 +300,11 @@ function main(): void {
   process.stdin.on("data", (d: Buffer) => {
     const s = d.toString();
     if (s === "q" || s === "Q" || s === "\x1b" || s === "\x03") stop();
+    else if (s === "\t") {
+      showTemp = !showTemp;
+      poll();
+      draw();
+    }
   });
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);

@@ -135,3 +135,13 @@ export function demoWatts(tSec: number): number {
     0.1 * Math.sin(tSec / 0.9)
   );
 }
+
+/**
+ * Mean of the last n samples (fewer while warming up); null when empty.
+ * The TUI headline averages through this so the graph keeps full detail.
+ */
+export function avgLast(values: number[], n: number): number | null {
+  const window = values.slice(-Math.max(1, Math.floor(n)));
+  if (window.length === 0) return null;
+  return window.reduce((a, b) => a + b, 0) / window.length;
+}

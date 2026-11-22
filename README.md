@@ -19,7 +19,7 @@ real_W = pmic_W * 1.1451 + 0.5879
 
 ```bash
 bun install
-bun run index.ts            # fullscreen TUI, 1 sample/s, q/Esc/Ctrl-C to quit
+bun run index.ts            # fullscreen TUI, 1 sample/s, q/Esc/Ctrl-C to quit, Tab toggles metric
 bun link && nonawatt        # same TUI via the package.json bin entry
 bun run index.ts --demo     # simulated data (for dev machines without a PMIC)
 bun run index.ts --once     # print one live reading and exit (exit 2 if no PMIC)
@@ -29,13 +29,17 @@ bun run index.ts --temp          # graph temperature instead of power
 
 Flags: `-i, --interval N` sample period in ms (default 1000),
 `-w, --window N` samples of history kept (default 3600 — deliberately far
-more than fits, so wide terminals and later widening stay populated), `-h, --help`.
+more than fits, so wide terminals and later widening stay populated),
+`--avg-window N` samples averaged into the headline value (default 10),
+`-h, --help`.
 
 The history graph renders one braille cell per two samples (2×4
 sub-character resolution), heat-colored green → red along the y axis
 (green low watts at the bottom, red high watts at the top).
-With `--temp` the graph, headline, and axis switch to °C (data-range
-scaled, since a 45–55 °C band would read flat on a zero-based axis).
+With `--temp` (or the Tab key inside the TUI) the graph and axis switch to
+°C (data-range scaled, since a 45–55 °C band would read flat on a
+zero-based axis). The headline always lists watts, temp, and fan in that
+order; the active metric is highlighted instead of being moved.
 
 The status line also shows SoC temperature (`cpu_thermal`) and fan speed
 (`pwmfan`) when the kernel exposes them, e.g. `· 46.9°C · 3120 rpm`.

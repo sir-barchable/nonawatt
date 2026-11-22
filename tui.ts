@@ -221,20 +221,32 @@ export function renderFrame(o: FrameOpts): string {
   // zero, so temp mode pads around the data range instead (else it reads flat).
   const isTemp = o.metric === "temp";
   const unit = isTemp ? "°C" : "W";
-  const decimals = isTemp ? 1 : 2;
   const dataSpan = max - min || 1;
   const lo = !isTemp || windowed.length === 0 ? 0 : min - dataSpan * 0.25;
   const hi = Math.max(1, isTemp ? max + dataSpan * 0.25 : max * 1.15);
 
-  const tempTxt = o.tempC != null ? ` \u00b7 ${o.tempC.toFixed(1)}\u00b0C` : "";
-  const fanTxt = o.fanRpm != null ? ` \u00b7 ${Math.round(o.fanRpm)} rpm` : "";
-  const wattsTxt =
-    !isTemp || o.powerW == null ? "" : ` · ${o.powerW.toFixed(2)} W`;
-  const shownTemp = isTemp ? "" : tempTxt;
+  // Header slots stay in fixed positions (watts, temp, fan); the active
+  // metric is highlighted instead of being moved to the front.
+  const on = (st: string): string =>
+    `${ANSI.bold}${ANSI.cyan}${st}${ANSI.reset}`;
+  const off = (st: string): string => `${ANSI.dim}${st}${ANSI.reset}`;
+  const watts = o.powerW ?? (!isTemp ? cur : null);
+  const temp = o.tempC ?? (isTemp && windowed.length > 0 ? cur : null);
+  const slots: string[] = [];
+  if (watts !== null)
+    slots.push(
+      isTemp ? off(`${watts.toFixed(2)} W`) : on(`${watts.toFixed(2)} W`),
+    );
+  if (temp !== null)
+    slots.push(
+      isTemp ? on(`${temp.toFixed(1)}°C`) : off(`${temp.toFixed(1)}°C`),
+    );
+  if (o.fanRpm != null) slots.push(off(`${Math.round(o.fanRpm)} rpm`));
+  const head =
+    `${ANSI.bold}nonawatt${ANSI.reset} ${modeColor}${ANSI.bold}●${ANSI.reset}  ` +
+    slots.join(`${ANSI.dim} · ${ANSI.reset}`);
   const L: string[] = [];
-  L.push(
-    `${ANSI.bold}nonawatt${ANSI.reset} ${modeColor}${ANSI.bold}●${ANSI.reset} ${ANSI.bold}${ANSI.cyan}${cur.toFixed(decimals)} ${unit}${ANSI.reset}${ANSI.dim}${shownTemp}${wattsTxt}${fanTxt}${ANSI.reset}`,
-  );
+  L.push(head);
   if (!o.live && o.liveNote) {
     L.push(`${ANSI.yellow}! ${o.liveNote}${ANSI.reset}`);
   }
