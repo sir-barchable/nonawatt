@@ -1,21 +1,25 @@
 {
   "name": "nonawatt",
-  "module": "index.ts",
-  "type": "module",
+  "version": "0.1.0",
+  "description": "Live power-draw TUI for the Raspberry Pi 5",
   "private": true,
+  "type": "module",
   "bin": {
     "nonawatt": "./index.ts"
   },
   "scripts": {
     "start": "bun run index.ts",
     "test": "bun test",
-    "typecheck": "bun check",
-    "format": "bun fmt"
+    "check": "bun check",
+    "lint": "bun lint",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check"
+  },
+  "engines": {
+    "bun": ">=1.2.0"
   },
   "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^7"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   }
 }
