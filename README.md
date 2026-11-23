@@ -61,3 +61,7 @@ bun run format:check  # formatting (bun run format to fix)
 ```
 
 The same gates are available as `bun run test|check|lint` via `package.json`.
+
+## License
+
+[MIT](LICENSE) © sir-barchable

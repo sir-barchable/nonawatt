@@ -2,6 +2,12 @@
   "name": "nonawatt",
   "version": "0.1.0",
   "description": "Live power-draw TUI for the Raspberry Pi 5",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sir-barchable/nonawatt.git"
+  },
+  "homepage": "https://github.com/sir-barchable/nonawatt#readme",
   "private": true,
   "type": "module",
   "bin": {
