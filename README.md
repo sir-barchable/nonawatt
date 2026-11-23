@@ -15,6 +15,23 @@ that project's USB-meter calibration:
 real_W = pmic_W * 1.1451 + 0.5879
 ```
 
+## Install
+
+Prebuilt binary for the Raspberry Pi 5 (Linux aarch64, no Bun/runtime needed)
+from the [v0.1.0 release](https://github.com/sir-barchable/nonawatt/releases/tag/v0.1.0):
+
+```bash
+curl -LO https://github.com/sir-barchable/nonawatt/releases/download/v0.1.0/nonawatt-linux-arm64
+curl -LO https://github.com/sir-barchable/nonawatt/releases/download/v0.1.0/nonawatt-linux-arm64.sha256
+sha256sum -c nonawatt-linux-arm64.sha256
+chmod +x nonawatt-linux-arm64
+sudo install -m 0755 nonawatt-linux-arm64 /usr/local/bin/nonawatt
+nonawatt
+```
+
+It will not run on x86_64 or 32-bit systems. For other platforms, run from
+source below (watts will be DEMO/simulated off a Pi 5).
+
 ## Run
 
 ```bash
