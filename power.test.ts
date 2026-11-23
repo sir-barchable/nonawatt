@@ -7,14 +7,8 @@ import {
   demoWatts,
   parsePmicOutput,
 } from "./power.ts";
-import {
-  brailleChart,
-  chartWithAxes,
-  heatColor,
-  paintFrame,
-  renderFrame,
-  sparkline,
-} from "./tui.ts";
+import { brailleChart, chartWithAxes, heatColor, sparkline } from "./chart.ts";
+import { paintFrame, renderFrame } from "./tui.ts";
 
 // Matching ESC is the point: strips ANSI SGR/erase sequences so tests assert
 // on visible width rather than escape bytes.
@@ -264,6 +258,23 @@ describe("braille graph", () => {
       const first = paintFrame(frame3, null, 80, 24);
       const { out } = paintFrame(frame3, first.state, 100, 24);
       expect(out).toContain("\x1b[2J");
+    });
+
+    test("full-height frame does not scroll the header off the top", () => {
+      // A frame is exactly `height` lines; a newline after the last line
+      // lands on the bottom row and scrolls the header (line 1) away.
+      const frame = renderFrame({
+        history: [5.0, 6.0],
+        rawWatts: 4.8,
+        live: true,
+        width: 80,
+        height: 24,
+        intervalMs: 1000,
+      });
+      expect(frame.endsWith("\n")).toBe(false);
+      const { out, state } = paintFrame(frame, null, 80, 24);
+      expect(state.lines).toBe(24);
+      expect(out.endsWith("\x1b[K\x1b[?2026l")).toBe(true);
     });
 
     test("shrunk frames blank their leftover rows", () => {

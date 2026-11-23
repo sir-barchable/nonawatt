@@ -13,7 +13,8 @@
     "check": "bun check",
     "lint": "bun lint",
     "format": "bun fmt",
-    "format:check": "bun fmt --check"
+    "format:check": "bun fmt --check",
+    "install": "bun build --compile ./index.ts --outfile nonawatt && mkdir -p ~/.local/bin && cp nonawatt ~/.local/bin/nonawatt"
   },
   "engines": {
     "bun": ">=1.2.0"

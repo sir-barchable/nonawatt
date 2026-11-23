@@ -58,7 +58,7 @@ function parseArgs(argv: string[]): Flags {
         Math.floor(Number(argv[++i] ?? "") || DEFAULT_KEEP),
       );
     else if (a.startsWith("--interval="))
-      f.intervalMs = Math.max(100, Number(a.split("=")[1] ?? "") || 1000);
+      f.intervalMs = Math.max(200, Number(a.split("=")[1] ?? "") || 1000);
     else if (a.startsWith("--window="))
       f.window = Math.max(
         10,
@@ -241,7 +241,12 @@ function main(): void {
     process.stdout.write(painted.out);
   };
 
+  let cleanedUp = false;
   const cleanup = (): void => {
+    // Runs once: stop() calls it, then "exit" fires it again — re-emitting
+    // the leave-alt-screen sequence would disturb the restored screen.
+    if (cleanedUp) return;
+    cleanedUp = true;
     if (useTty) {
       // Leave alternate screen, restore cursor and attributes.
       process.stdout.write("\x1b[?1049l\x1b[?25h\x1b[0m");

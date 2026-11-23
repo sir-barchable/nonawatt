@@ -12,9 +12,11 @@ Bun + TypeScript TUI showing live Raspberry Pi 5 power draw as a braille graph.
 - `sensors.ts` — SoC temp (`cpu_thermal`) + fan RPM (`pwmfan`) via hwmon
   sysfs, resolved by `name` (numbering varies per boot). Degrades to nulls
   off-board.
-- `tui.ts` — pure rendering: `renderFrame` (frame text), `brailleChart`
-  (2×4 cells, y-axis heat), `paintFrame` (flicker-free repaint), `sparkline`
-  (kept as a helper, not shown on screen).
+- `chart.ts` — pure charting: `brailleChart` (2×4 cells), `chartWithAxes`,
+  `heatColor` (y-axis heat), `sparkline` (kept as a helper, not shown on
+  screen).
+- `tui.ts` — pure frame rendering: `renderFrame` (header + chart frame
+  text), `paintFrame` (flicker-free repaint).
 - `power.test.ts`, `sensors.test.ts` — bun:test suites.
 
 ## Domain facts
