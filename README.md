@@ -54,7 +54,10 @@ printing fake numbers.
 ## Check
 
 ```bash
-bun test     # unit tests (PMIC parsing, calibration, sensors, TUI, repaint)
-bun check    # typecheck
-bun lint     # built-in lint
+bun test              # unit tests (PMIC parsing, calibration, sensors, TUI, repaint)
+bun check             # typecheck
+bun lint              # built-in lint
+bun run format:check  # formatting (bun run format to fix)
 ```
+
+The same gates are available as `bun run test|check|lint` via `package.json`.
