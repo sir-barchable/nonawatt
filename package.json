@@ -1,6 +1,6 @@
 {
   "name": "nonawatt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Live power-draw TUI for the Raspberry Pi 5",
   "license": "MIT",
   "repository": {
