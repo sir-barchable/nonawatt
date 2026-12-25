@@ -20,7 +20,8 @@
     "lint": "bun lint",
     "format": "bun fmt",
     "format:check": "bun fmt --check",
-    "install": "bun compile ./index.ts --outfile nonawatt && mkdir -p ~/.local/bin && cp nonawatt ~/.local/bin/nonawatt"
+    "build": "bun compile ./index.ts --outfile dist/nonawatt-linux-arm64",
+    "install": "mkdir -p ~/.local/bin && cp dist/nonawatt-linux-arm64 ~/.local/bin/nonawatt"
   },
   "engines": {
     "bun": ">=1.5.0"
